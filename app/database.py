@@ -1,0 +1,41 @@
+from sqlalchemy import create_engine
+from sqlalchemy.ext.declarative import declarative_base
+from sqlalchemy.orm import sessionmaker
+from sqlalchemy.pool import StaticPool
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+# Database configuration
+DATABASE_URL = os.getenv("DATABASE_URL", "postgresql://incident_user:incident_password@localhost:5432/incident_db")
+
+# Create engine
+engine = create_engine(
+    DATABASE_URL,
+    poolclass=StaticPool,
+    pool_pre_ping=True,
+    echo=os.getenv("DEBUG", "false").lower() == "true"
+)
+
+# Create session factory
+SessionLocal = sessionmaker(autocommit=False, autoflush=False, bind=engine)
+
+# Create base class for models
+Base = declarative_base()
+
+def get_db():
+    """Dependency to get database session"""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+def create_tables():
+    """Create all tables"""
+    Base.metadata.create_all(bind=engine)
+
+def drop_tables():
+    """Drop all tables"""
+    Base.metadata.drop_all(bind=engine)
